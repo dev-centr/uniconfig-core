@@ -38,6 +38,8 @@ JSONValue decodeToJson(string text, ConfigFormat fmt)
         return decodeIni(text);
     case ConfigFormat.sdlang:
         return decodeSdlang(text);
+    case ConfigFormat.kdl:
+        return decodeKdlLite(text);
     case ConfigFormat.hcl:
         return decodeHclLite(text);
     case ConfigFormat.unknown:
@@ -61,6 +63,8 @@ string encodeFromJson(JSONValue root, ConfigFormat fmt)
         return encodeIni(root);
     case ConfigFormat.sdlang:
         return encodeSdlang(root);
+    case ConfigFormat.kdl:
+        return encodeKdlLite(root, 0);
     case ConfigFormat.hcl:
         return encodeHclLite(root);
     case ConfigFormat.unknown:
@@ -589,6 +593,130 @@ private string jsonScalar(JSONValue v)
     }
 }
 
+private string kdlFormatScalar(JSONValue v)
+{
+    import std.array : replace;
+    final switch (v.type)
+    {
+    case JSONType.string:
+        return `"` ~ v.str.replace(`\`, `\\`).replace(`"`, `\"`) ~ `"`;
+    case JSONType.null_:
+        return "null";
+    case JSONType.true_:
+        return "true";
+    case JSONType.false_:
+        return "false";
+    case JSONType.integer:
+        return to!string(v.integer);
+    case JSONType.uinteger:
+        return to!string(v.uinteger);
+    case JSONType.float_:
+        return to!string(v.floating);
+    case JSONType.array:
+    case JSONType.object:
+        return `"` ~ v.toJSON().replace(`\`, `\\`).replace(`"`, `\"`) ~ `"`;
+    }
+}
+
+private JSONValue decodeKdlLite(string text)
+{
+    import std.string : endsWith;
+    JSONValue[string] rootMap;
+    JSONValue root = JSONValue(rootMap);
+    JSONValue*[] stack = [&root];
+    foreach (rawLine; text.splitLines)
+    {
+        auto line = rawLine.strip;
+        if (!line.length || line.startsWith("//") || line.startsWith("#"))
+            continue;
+        // Strip inline // comment outside quotes
+        bool inQ;
+        for (size_t i = 0; i + 1 < line.length; i++)
+        {
+            if (line[i] == '"' && (i == 0 || line[i - 1] != '\\'))
+                inQ = !inQ;
+            else if (!inQ && line[i] == '/' && line[i + 1] == '/')
+            {
+                line = line[0 .. i].strip;
+                break;
+            }
+        }
+        if (!line.length)
+            continue;
+        if (line == "}" || line == "};")
+        {
+            if (stack.length > 1)
+                stack.length--;
+            continue;
+        }
+        if (line.endsWith("{"))
+        {
+            auto header = line[0 .. $ - 1].strip;
+            auto sp = header.indexOf(' ');
+            auto key = sp > 0 ? unquote(header[0 .. sp]) : unquote(header);
+            JSONValue[string] childMap;
+            JSONValue child = JSONValue(childMap);
+            if (sp > 0)
+            {
+                auto arg = header[sp + 1 .. $].strip;
+                if (arg.length)
+                    child.object["_value"] = scalarFromString(unquote(arg));
+            }
+            (*stack[$ - 1]).object[key] = child;
+            stack ~= &(*stack[$ - 1]).object[key];
+            continue;
+        }
+        auto sp = line.indexOf(' ');
+        if (sp <= 0)
+            continue;
+        auto key = unquote(line[0 .. sp].strip);
+        auto rest = line[sp + 1 .. $].strip;
+        if (key == "inherit")
+        {
+            // Keep inherit as a key so roundtrip preserves version links cleanly.
+            (*stack[$ - 1]).object[key] = JSONValue(unquote(rest));
+            continue;
+        }
+        const eq = rest.indexOf('=');
+        if (eq > 0 && !rest.startsWith(`"`))
+            (*stack[$ - 1]).object[key] = scalarFromString(unquote(rest[eq + 1 .. $].strip));
+        else if (rest.startsWith(`"`) || rest.startsWith(`'`))
+            (*stack[$ - 1]).object[key] = JSONValue(unquote(rest));
+        else
+            (*stack[$ - 1]).object[key] = scalarFromString(rest);
+    }
+    return root;
+}
+
+private string encodeKdlLite(JSONValue obj, int indent)
+{
+    if (obj.type != JSONType.object)
+        return "";
+    auto app = appender!string;
+    string pad;
+    foreach (_; 0 .. indent)
+        pad ~= ' ';
+    foreach (k, v; obj.object)
+    {
+        if (v.type == JSONType.object)
+        {
+            app.put(pad ~ k ~ " {\n");
+            app.put(encodeKdlLite(v, indent + 4));
+            app.put(pad ~ "}\n");
+        }
+        else if (v.type == JSONType.array)
+        {
+            foreach (el; v.array)
+                app.put(pad ~ k ~ " " ~ kdlFormatScalar(el) ~ "\n");
+        }
+        else
+        {
+            app.put(pad ~ k ~ " " ~ kdlFormatScalar(v) ~ "\n");
+        }
+    }
+    return app.data;
+}
+
 private string unquote(string s)
 {
     auto t = s.strip;
@@ -607,4 +735,11 @@ unittest
     assert(hcl["region"].str == "us-east-1");
     auto y = decodeToJson("foo: bar\nnest:\n  x: 1\n", ConfigFormat.yaml);
     assert(y["foo"].str == "bar");
+    auto k = decodeToJson("wheel-step-px 108\nsmooth-wheel-enabled true\nmodel \"apple-rubber-band\"\n", ConfigFormat.kdl);
+    assert(k["wheel-step-px"].integer == 108);
+    assert(k["smooth-wheel-enabled"].boolean == true);
+    assert(k["model"].str == "apple-rubber-band");
+    auto kOut = encodeFromJson(k, ConfigFormat.kdl);
+    auto k2 = decodeToJson(kOut, ConfigFormat.kdl);
+    assert(k2["wheel-step-px"].integer == 108);
 }

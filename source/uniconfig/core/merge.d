@@ -47,6 +47,14 @@ private void applyObject(ConfigNode dest, ConfigNode fileNode, FieldSchema schem
         n.enumValues = prop.enumValues.dup;
         n.schemaType = prop.type;
         n.required = prop.required;
+        n.widgetKind = prop.widgetKind;
+        n.group = prop.group;
+        n.valueFormat = prop.valueFormat;
+        n.minVal = prop.minVal;
+        n.maxVal = prop.maxVal;
+        n.stepVal = prop.stepVal;
+        n.instantApply = prop.instantApply;
+        n.restartRequired = prop.restartRequired;
         n.fromSchema = true;
         if (existing !is null)
         {

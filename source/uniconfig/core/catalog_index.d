@@ -112,7 +112,8 @@ void saveCatalogIndex(CatalogSourceEntry[] entries, string path)
         }
         app.put("}\n");
     }
-    write(path, app.data);
+    import uniconfig.core.atomic_io : atomicWriteFile;
+    atomicWriteFile(path, app.data);
 }
 
 /// Drop index entries whose catalog file no longer exists.

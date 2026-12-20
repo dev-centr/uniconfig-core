@@ -18,6 +18,15 @@ struct FieldSchema
     bool required;
     bool additionalProperties = true;
     FieldSchema[] properties;
+    // UniConfig UI extension metadata.
+    string widgetKind;
+    string group;
+    string valueFormat;
+    double minVal = double.nan;
+    double maxVal = double.nan;
+    double stepVal = double.nan;
+    bool instantApply = true;
+    bool restartRequired;
 }
 
 struct DocumentSchema
@@ -72,6 +81,26 @@ FieldSchema fieldFromJson(JSONValue j, string name, string path)
         f.defaultValue = j["default"];
     if ("additionalProperties" in j && j["additionalProperties"].type == JSONType.false_)
         f.additionalProperties = false;
+    if ("format" in j && j["format"].type == JSONType.string)
+        f.valueFormat = j["format"].str;
+    if ("x-uniconfig-widget" in j && j["x-uniconfig-widget"].type == JSONType.string)
+        f.widgetKind = j["x-uniconfig-widget"].str;
+    if ("x-uniconfig-group" in j && j["x-uniconfig-group"].type == JSONType.string)
+        f.group = j["x-uniconfig-group"].str;
+    if ("x-uniconfig-instant" in j)
+        f.instantApply = j["x-uniconfig-instant"].type != JSONType.false_;
+    if ("x-uniconfig-restart-required" in j)
+        f.restartRequired = j["x-uniconfig-restart-required"].type == JSONType.true_;
+    static double readNum(JSONValue v)
+    {
+        if (v.type == JSONType.float_) return v.floating;
+        if (v.type == JSONType.integer) return cast(double) v.integer;
+        if (v.type == JSONType.uinteger) return cast(double) v.uinteger;
+        return double.nan;
+    }
+    if ("minimum" in j) f.minVal = readNum(j["minimum"]);
+    if ("maximum" in j) f.maxVal = readNum(j["maximum"]);
+    if ("multipleOf" in j) f.stepVal = readNum(j["multipleOf"]);
     string[] required;
     if ("required" in j && j["required"].type == JSONType.array)
     {

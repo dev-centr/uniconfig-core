@@ -22,6 +22,15 @@ class ConfigNode
     string[] enumValues;
     string schemaType; /// `string`, `integer`, `number`, `boolean`, `object`, `array`.
     bool required;
+    // UniConfig UI extension metadata (populated from JSON Schema `x-uniconfig-*` keywords).
+    string widgetKind;
+    string group;
+    string valueFormat;
+    double minVal = double.nan;
+    double maxVal = double.nan;
+    double stepVal = double.nan;
+    bool instantApply = true;
+    bool restartRequired;
 
     bool isObject() const
     {

@@ -13,6 +13,7 @@ enum ConfigFormat
     ini,
     cfg,
     sdlang,
+    kdl,
     hcl, /// tfvars / HCL-lite assignments
 }
 
@@ -35,6 +36,8 @@ string formatSpecUrl(ConfigFormat f)
         return "https://en.wikipedia.org/wiki/INI_file";
     case ConfigFormat.sdlang:
         return "https://github.com/Abscissa/SDLang-D";
+    case ConfigFormat.kdl:
+        return "https://kdl.dev/";
     case ConfigFormat.hcl:
         return "https://developer.hashicorp.com/terraform/language/syntax/configuration";
     }
@@ -60,6 +63,8 @@ string formatName(ConfigFormat f)
         return "cfg";
     case ConfigFormat.sdlang:
         return "sdlang";
+    case ConfigFormat.kdl:
+        return "kdl";
     case ConfigFormat.hcl:
         return "hcl";
     }
@@ -82,6 +87,8 @@ ConfigFormat parseFormatName(string name)
         return ConfigFormat.cfg;
     if (n == "sdlang" || n == "sdl")
         return ConfigFormat.sdlang;
+    if (n == "kdl")
+        return ConfigFormat.kdl;
     if (n == "hcl" || n == "hcl-lite" || n == "tfvars")
         return ConfigFormat.hcl;
     return ConfigFormat.unknown;
@@ -104,6 +111,8 @@ ConfigFormat detectFormat(string path, string text)
         return ConfigFormat.cfg;
     if (ext == ".sdl")
         return ConfigFormat.sdlang;
+    if (ext == ".kdl")
+        return ConfigFormat.kdl;
     if (ext == ".tfvars" || ext == ".hcl")
         return ConfigFormat.hcl;
 

@@ -68,9 +68,82 @@ ConfigProfile[] loadProfileCatalog(string sdlText, string catalogDir = ".")
     return acc;
 }
 
+ConfigProfile[] loadProfileCatalogKdl(string kdlText, string catalogDir = ".")
+{
+    import std.string : endsWith, indexOf, splitLines, strip;
+
+    ConfigProfile[] acc;
+    bool inProfile;
+    ConfigProfile cur;
+    foreach (rawLine; kdlText.splitLines)
+    {
+        auto line = rawLine.strip;
+        if (!line.length || line.startsWith("//") || line.startsWith("#"))
+            continue;
+        if (line == "}" || line == "};")
+        {
+            if (inProfile)
+            {
+                if (cur.title.length == 0)
+                    cur.title = cur.id;
+                if (cur.id.length)
+                    acc ~= cur;
+                cur = ConfigProfile.init;
+                inProfile = false;
+            }
+            continue;
+        }
+        if (!inProfile && line.startsWith("profile ") && line.endsWith("{"))
+        {
+            auto name = line["profile ".length .. $ - 1].strip;
+            if (name.length >= 2 && name[0] == '"' && name[$ - 1] == '"')
+                name = name[1 .. $ - 1];
+            cur = ConfigProfile.init;
+            cur.id = name;
+            inProfile = true;
+            continue;
+        }
+        if (inProfile)
+        {
+            const sp = line.indexOf(' ');
+            if (sp <= 0)
+                continue;
+            const key = line[0 .. sp].strip;
+            auto v = line[sp + 1 .. $].strip;
+            if (v.length >= 2 && v[0] == '"' && v[$ - 1] == '"')
+                v = v[1 .. $ - 1];
+            switch (key)
+            {
+            case "title":
+                cur.title = v;
+                break;
+            case "glob":
+                cur.globs ~= v;
+                break;
+            case "format":
+                cur.format = parseFormatName(v);
+                break;
+            case "schema":
+                cur.schemaPath = v;
+                break;
+            case "description":
+                cur.description = v;
+                break;
+            default:
+                break;
+            }
+        }
+    }
+    return acc;
+}
+
 ConfigProfile[] loadProfileCatalogFile(string path)
 {
-    return loadProfileCatalog(readText(path), dirName(path));
+    auto txt = readText(path);
+    auto low = path.toLower;
+    if (low.length > 4 && low[$ - 4 .. $] == ".kdl")
+        return loadProfileCatalogKdl(txt, dirName(path));
+    return loadProfileCatalog(txt, dirName(path));
 }
 
 ConfigProfile[] loadProfileDirectory(string dir)
@@ -83,7 +156,9 @@ ConfigProfile[] loadProfileDirectory(string dir)
         if (!e.isFile)
             continue;
         auto n = baseName(e.name).toLower;
-        if (!(n.length > 4 && n[$ - 4 .. $] == ".sdl"))
+        const bool isSdl = n.length > 4 && n[$ - 4 .. $] == ".sdl";
+        const bool isKdl = n.length > 4 && n[$ - 4 .. $] == ".kdl";
+        if (!isSdl && !isKdl)
             continue;
         acc ~= loadProfileCatalogFile(e.name);
     }

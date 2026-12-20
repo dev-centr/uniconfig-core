@@ -1,5 +1,13 @@
 = Changelog
 
+== 2026-12-20 — Atomic IO, OS watcher, KDL codec, app registry & UI schema extensions (0.2.0)
+
+* Added `uniconfig.core.atomic_io` (`atomicWriteFile`, `sha256Hex`, `sha256File`, `ConfigConflictException`) using OS advisory locks (`LockFileEx` / `flock`), optional SHA-256 CAS check, write-to-temp, and atomic replace; routed `saveDocument`, `saveRegistry`, `saveCatalogIndex`, and `saveAppRegistry` through it.
+* Added `uniconfig.core.watcher` (`ConfigFileWatcher`) using kernel-event-driven `ReadDirectoryChangesW` on Windows (and lightweight fallback elsewhere) with debounced callbacks and 0% idle CPU.
+* Added `uniconfig.core.app_registry` (`apps-registry.sdl`) so apps idempotently register their config files & schemas for UniConfig's Home UI.
+* Added `ConfigFormat.kdl` decode/encode in `format.d` / `codec.d` and `.kdl` catalog loading (`loadProfileCatalogKdl`) in `profiles.d`.
+* Added JSON Schema UI extension keywords (`x-uniconfig-widget`, `x-uniconfig-group`, `x-uniconfig-instant`, `x-uniconfig-restart-required`, `minimum`/`maximum`/`multipleOf`, `format`) and expanded `FormControlKind` (`number`, `path`, `color`, `custom`).
+
 == 2026-11-15
 
 === README contents list

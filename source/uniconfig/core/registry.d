@@ -113,7 +113,8 @@ void saveRegistry(ConfigRegistry r, string path)
         }
         app.put("}\n");
     }
-    write(path, app.data);
+    import uniconfig.core.atomic_io : atomicWriteFile;
+    atomicWriteFile(path, app.data);
 }
 
 string defaultRegistryPath()

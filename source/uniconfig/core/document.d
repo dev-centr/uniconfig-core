@@ -83,11 +83,12 @@ OpenedDocument openDocument(string path, OpenContext ctx)
 
 void saveDocument(OpenedDocument d)
 {
+    import uniconfig.core.atomic_io : atomicWriteFile;
     auto json = d.merged.toJson();
     // Drop fields the user left out of the file.
     json = pruneUnincluded(d.merged);
     auto text = encodeFromJson(json, d.format);
-    write(d.path, text);
+    atomicWriteFile(d.path, text);
 }
 
 JSONValue pruneUnincluded(ConfigNode n)
