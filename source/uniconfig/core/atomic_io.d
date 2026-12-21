@@ -46,6 +46,20 @@ string sha256File(string path) @trusted
     return sha256Hex(read(path));
 }
 
+version (Posix)
+{
+    version (linux)
+    {
+        import core.sys.linux.sys.file : flock, LOCK_EX, LOCK_UN;
+    }
+    else
+    {
+        private extern (C) int flock(int fd, int operation) @trusted nothrow @nogc;
+        private enum int LOCK_EX = 0x02;
+        private enum int LOCK_UN = 0x08;
+    }
+}
+
 private struct FileLockGuard
 {
     version (Windows)
@@ -75,9 +89,16 @@ private struct FileLockGuard
                     locked = true;
                     return true;
                 }
+                CloseHandle(h);
+                h = INVALID_HANDLE_VALUE;
             }
             catch (Exception)
             {
+                if (h != INVALID_HANDLE_VALUE)
+                {
+                    CloseHandle(h);
+                    h = INVALID_HANDLE_VALUE;
+                }
             }
             return false;
         }
@@ -97,15 +118,12 @@ private struct FileLockGuard
             }
         }
     }
-    else
+    else version (Posix)
     {
+        import core.stdc.errno : EINTR, errno;
         import core.sys.posix.fcntl : O_CREAT, O_RDWR, open;
         import core.sys.posix.unistd : close;
         import std.string : toStringz;
-
-        private extern (C) int flock(int fd, int operation) nothrow @nogc;
-        enum int LOCK_EX_ = 2;
-        enum int LOCK_UN_ = 8;
 
         int fd = -1;
         bool locked;
@@ -117,14 +135,27 @@ private struct FileLockGuard
                 fd = open(lockPath.toStringz, O_CREAT | O_RDWR, 0x1A4); // 0644
                 if (fd < 0)
                     return false;
-                if (flock(fd, LOCK_EX_) == 0)
+                int rc;
+                do
+                {
+                    rc = flock(fd, LOCK_EX);
+                }
+                while (rc == -1 && errno == EINTR);
+                if (rc == 0)
                 {
                     locked = true;
                     return true;
                 }
+                close(fd);
+                fd = -1;
             }
             catch (Exception)
             {
+                if (fd >= 0)
+                {
+                    close(fd);
+                    fd = -1;
+                }
             }
             return false;
         }
@@ -135,12 +166,28 @@ private struct FileLockGuard
             {
                 if (locked)
                 {
-                    flock(fd, LOCK_UN_);
+                    int rc;
+                    do
+                    {
+                        rc = flock(fd, LOCK_UN);
+                    }
+                    while (rc == -1 && errno == EINTR);
                     locked = false;
                 }
                 close(fd);
                 fd = -1;
             }
+        }
+    }
+    else
+    {
+        bool acquire(string lockPath) @safe nothrow
+        {
+            return false;
+        }
+
+        void release() @safe nothrow
+        {
         }
     }
 
