@@ -1,5 +1,10 @@
 = Changelog
 
+== 2027-01-01 — 0.3.0
+
+* Profile lifecycle indexes, npmrc INI detection, and the POSIX flock retry since 0.2.0.
+* `coreVersion` reads the `VERSION` file so it matches the DUB tag.
+
 == 2026-12-31 — Profile lifecycle indexes for hidden and deprecated keys
 
 * Profiles can point at a key-status index (`lifecycle`) that records stage (`hidden`, `deprecated`, `expired`, `unknown`) and support window (`since` / `until`).

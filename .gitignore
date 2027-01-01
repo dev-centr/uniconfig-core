@@ -1,5 +1,6 @@
 *
 !.gitignore
+!VERSION
 !LICENSE
 !README.adoc
 !/README.md
