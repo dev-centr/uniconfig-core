@@ -55,6 +55,10 @@ private void applyObject(ConfigNode dest, ConfigNode fileNode, FieldSchema schem
         n.stepVal = prop.stepVal;
         n.instantApply = prop.instantApply;
         n.restartRequired = prop.restartRequired;
+        n.lifecycleStage = prop.lifecycleStage.length ? prop.lifecycleStage
+            : (prop.deprecated_ ? "deprecated" : "");
+        n.lifecycleSince = prop.lifecycleSince;
+        n.lifecycleUntil = prop.lifecycleUntil;
         n.fromSchema = true;
         if (existing !is null)
         {
@@ -80,7 +84,9 @@ FieldSchema[] missingFields(ConfigNode merged)
     FieldSchema[] acc;
     void rec(ConfigNode n)
     {
-        if (n.fromSchema && !n.fromFile && n.children.length == 0)
+        if (n.fromSchema && !n.fromFile && n.children.length == 0
+                && n.lifecycleStage != "hidden" && n.lifecycleStage != "deprecated"
+                && n.lifecycleStage != "expired")
         {
             FieldSchema f;
             f.name = n.key;

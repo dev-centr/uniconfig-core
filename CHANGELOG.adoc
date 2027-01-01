@@ -1,5 +1,10 @@
 = Changelog
 
+== 2026-12-31 — Profile lifecycle indexes for hidden and deprecated keys
+
+* Profiles can point at a key-status index (`lifecycle`) that records stage (`hidden`, `deprecated`, `expired`, `unknown`) and support window (`since` / `until`).
+* Opening a file overlays that catalog onto the merged tree so historical keys stay visible with their lifespan.
+
 == 2026-12-31 — Detect npmrc and auth.ini as INI
 
 * Treat `.npmrc`, `.yarnrc`, and `auth.ini` as INI even when the file has no section headers, so UniConfig can overlay package-manager schemas.

@@ -30,6 +30,10 @@ struct FormRow
     double stepVal = double.nan;
     bool instantApply = true;
     bool restartRequired;
+    string lifecycleStage;
+    string lifecycleSince;
+    string lifecycleUntil;
+    string lifecycleSuccessor;
 }
 
 FormControlKind controlKind(const ConfigNode n)
@@ -88,6 +92,10 @@ FormRow[] flattenFormRows(ConfigNode root)
             r.stepVal = c.stepVal;
             r.instantApply = c.instantApply;
             r.restartRequired = c.restartRequired;
+            r.lifecycleStage = c.lifecycleStage;
+            r.lifecycleSince = c.lifecycleSince;
+            r.lifecycleUntil = c.lifecycleUntil;
+            r.lifecycleSuccessor = c.lifecycleSuccessor;
             if (kind == FormControlKind.sectionHeader)
             {
                 r.showIncludeToggle = false;
@@ -95,7 +103,8 @@ FormRow[] flattenFormRows(ConfigNode root)
                 walk(c, depth + 1);
                 continue;
             }
-            r.showIncludeToggle = c.fromSchema && !c.fromFile;
+            r.showIncludeToggle = c.fromSchema && !c.fromFile
+                && c.lifecycleStage != "expired" && c.lifecycleStage != "hidden";
             rows ~= r;
         }
     }

@@ -31,6 +31,12 @@ class ConfigNode
     double stepVal = double.nan;
     bool instantApply = true;
     bool restartRequired;
+    /// Key lifecycle from the profile index: hidden, deprecated, expired, unknown.
+    string lifecycleStage;
+    string lifecycleSince; /// When this stage became true.
+    string lifecycleUntil; /// Support end for this stage.
+    string lifecycleSuccessor;
+    string lifecycleMessage;
 
     bool isObject() const
     {

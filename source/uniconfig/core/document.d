@@ -8,6 +8,7 @@ import uniconfig.core.format;
 import uniconfig.core.codec;
 import uniconfig.core.schema;
 import uniconfig.core.merge;
+import uniconfig.core.lifecycle;
 import uniconfig.core.profiles;
 import uniconfig.core.profile_resolver;
 import uniconfig.core.registry;
@@ -18,10 +19,21 @@ struct OpenedDocument
     ConfigFormat format;
     ConfigProfile profile;
     DocumentSchema schema;
+    LifecycleCatalog lifecycle;
+    string catalogDir;
     ConfigNode instance; /// as on disk
     ConfigNode merged; /// schema overlay
     string raw;
     bool dirty;
+}
+
+/// Schema overlay plus hidden/deprecated/expired key catalog.
+void overlayOpenedDocument(ref OpenedDocument d)
+{
+    d.merged = mergeSchema(d.instance, d.schema);
+    applySchemaLifecycle(d.merged, d.schema);
+    applyLifecycleCatalog(d.merged, d.lifecycle, d.format);
+    markUnknownFileKeys(d.merged, d.schema, d.lifecycle);
 }
 
 struct OpenContext
@@ -50,6 +62,7 @@ OpenedDocument openDocument(string path, OpenContext ctx)
         matched = matchProfile(ctx.profiles, d.path);
     if (matched !is null)
         d.profile = *matched;
+    d.catalogDir = catalogDir;
 
     d.format = d.profile.format != ConfigFormat.unknown
         ? d.profile.format : detectFormat(d.path, d.raw);
@@ -63,7 +76,10 @@ OpenedDocument openDocument(string path, OpenContext ctx)
         d.instance = new ConfigNode;
 
     if (d.profile.id.length)
+    {
         d.schema = schemaForProfile(d.profile, catalogDir, ctx.bundledSchemaDir);
+        d.lifecycle = lifecycleForProfile(d.profile, catalogDir, ctx.bundledSchemaDir);
+    }
 
     if (d.schema.root.properties.length == 0)
     {
@@ -77,7 +93,7 @@ OpenedDocument openDocument(string path, OpenContext ctx)
     if (d.schema.root.properties.length == 0)
         d.schema = inferSchema(d.instance, baseName(d.path));
 
-    d.merged = mergeSchema(d.instance, d.schema);
+    overlayOpenedDocument(d);
     return d;
 }
 

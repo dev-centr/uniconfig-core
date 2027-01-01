@@ -16,6 +16,7 @@ struct ConfigProfile
     string[] globs;
     ConfigFormat format = ConfigFormat.unknown;
     string schemaPath; /// relative to the catalog file, or `bundled:<name>`
+    string lifecyclePath; /// key-status index relative to the catalog file
     string description;
     /// Registered catalog source (`catalog-index.sdl`) or `bundled`.
     string sourceId;
@@ -53,6 +54,9 @@ ConfigProfile[] loadProfileCatalog(string sdlText, string catalogDir = ".")
                 break;
             case "schema":
                 p.schemaPath = v;
+                break;
+            case "lifecycle":
+                p.lifecyclePath = v;
                 break;
             case "description":
                 p.description = v;
@@ -125,6 +129,9 @@ ConfigProfile[] loadProfileCatalogKdl(string kdlText, string catalogDir = ".")
                 break;
             case "schema":
                 cur.schemaPath = v;
+                break;
+            case "lifecycle":
+                cur.lifecyclePath = v;
                 break;
             case "description":
                 cur.description = v;
@@ -211,11 +218,26 @@ profile "gitconfig" {
     glob "**/config"
     format "ini"
     schema "bundled:gitconfig.schema.json"
+    lifecycle "gitconfig.keys.json"
     description "User and repo Git configuration"
 }
 };
     auto ps = loadProfileCatalog(txt);
     assert(ps.length == 1);
     assert(ps[0].id == "gitconfig");
+    assert(ps[0].lifecyclePath == "gitconfig.keys.json");
     assert(matchProfile(ps, `/tmp/.gitconfig`) !is null);
+
+    auto kdl = q{
+profile npmrc {
+    title "npm config"
+    glob .npmrc
+    format ini
+    schema npmrc.schema.json
+    lifecycle npmrc.keys.json
+}
+};
+    auto pk = loadProfileCatalogKdl(kdl);
+    assert(pk.length == 1);
+    assert(pk[0].lifecyclePath == "npmrc.keys.json");
 }

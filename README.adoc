@@ -28,7 +28,7 @@ toc::[]
 
 = uniconfig-core
 
-D library: codecs, JSON Schema subset, SDLang profiles, file registry. No GUI.
+D library: codecs, JSON Schema subset, SDLang/KDL profiles, key lifecycle overlay, file registry. No GUI.
 
 Desktop app: https://github.com/dev-centr/uniconfig
 

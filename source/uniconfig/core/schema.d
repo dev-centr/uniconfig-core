@@ -27,6 +27,10 @@ struct FieldSchema
     double stepVal = double.nan;
     bool instantApply = true;
     bool restartRequired;
+    bool deprecated_; /// JSON Schema keyword `deprecated`
+    string lifecycleStage;
+    string lifecycleSince;
+    string lifecycleUntil;
 }
 
 struct DocumentSchema
@@ -91,6 +95,14 @@ FieldSchema fieldFromJson(JSONValue j, string name, string path)
         f.instantApply = j["x-uniconfig-instant"].type != JSONType.false_;
     if ("x-uniconfig-restart-required" in j)
         f.restartRequired = j["x-uniconfig-restart-required"].type == JSONType.true_;
+    if ("deprecated" in j)
+        f.deprecated_ = j["deprecated"].type == JSONType.true_;
+    if ("x-uniconfig-stage" in j && j["x-uniconfig-stage"].type == JSONType.string)
+        f.lifecycleStage = j["x-uniconfig-stage"].str;
+    if ("x-uniconfig-since" in j && j["x-uniconfig-since"].type == JSONType.string)
+        f.lifecycleSince = j["x-uniconfig-since"].str;
+    if ("x-uniconfig-until" in j && j["x-uniconfig-until"].type == JSONType.string)
+        f.lifecycleUntil = j["x-uniconfig-until"].str;
     static double readNum(JSONValue v)
     {
         if (v.type == JSONType.float_) return v.floating;
