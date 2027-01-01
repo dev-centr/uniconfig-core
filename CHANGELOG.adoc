@@ -1,5 +1,9 @@
 = Changelog
 
+== 2026-12-31 — Detect npmrc and auth.ini as INI
+
+* Treat `.npmrc`, `.yarnrc`, and `auth.ini` as INI even when the file has no section headers, so UniConfig can overlay package-manager schemas.
+
 == 2026-12-20 — Atomic IO, OS watcher, KDL codec, app registry & UI schema extensions (0.2.0)
 
 * Added `uniconfig.core.atomic_io` (`atomicWriteFile`, `sha256Hex`, `sha256File`, `ConfigConflictException`) using OS advisory locks (`LockFileEx` / `flock`), optional SHA-256 CAS check, write-to-temp, and atomic replace; routed `saveDocument`, `saveRegistry`, `saveCatalogIndex`, and `saveAppRegistry` through it.

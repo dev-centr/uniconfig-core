@@ -1,6 +1,6 @@
 module uniconfig.core.format;
 
-import std.path : extension;
+import std.path : baseName, extension;
 import std.string : toLower, strip, startsWith;
 
 enum ConfigFormat
@@ -116,6 +116,10 @@ ConfigFormat detectFormat(string path, string text)
     if (ext == ".tfvars" || ext == ".hcl")
         return ConfigFormat.hcl;
 
+    auto bn = baseName(path).toLower;
+    if (bn == ".npmrc" || bn == ".yarnrc" || bn == "auth.ini")
+        return ConfigFormat.ini;
+
     auto t = text.strip;
     if (t.startsWith("{") || t.startsWith("["))
         return ConfigFormat.json;
@@ -150,5 +154,7 @@ unittest
 {
     assert(detectFormat("x.json", "{}") == ConfigFormat.json);
     assert(detectFormat("a.tfvars", "") == ConfigFormat.hcl);
+    assert(detectFormat(".npmrc", "fund=false\n") == ConfigFormat.ini);
+    assert(detectFormat("auth.ini", "") == ConfigFormat.ini);
     assert(parseFormatName("SDL") == ConfigFormat.sdlang);
 }
